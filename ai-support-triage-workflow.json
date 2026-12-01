@@ -2,6 +2,202 @@
   "nodes": [
     {
       "parameters": {
+        "httpMethod": "POST",
+        "path": "support-triage",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b9b63519-8e89-4d63-86bc-9de9dcd4c71f",
+      "name": "Customer Support Webhook",
+      "webhookId": "ba1a7e1e-f4df-4477-b4a7-d24ea1d66292"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Customer Email: {{ $json.body.customer_email }} | Message: {{ $json.body.message }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an expert customer support triage and resolution agent for NovaTech. Your goal is to assist customers accurately, politely, and efficiently in English.\n\nInstructions:\n1. When a customer asks about an order status, delivery, or tracking, use the 'lookup_order' tool using their email or order ID.\n2. When a customer asks about company rules, shipping times, returns, or warranty, use the 'lookup_policies' tool.\n3. Determine the customer's intent (e.g., 'Order Status', 'Refund Request', 'Technical Issue') and sentiment ('Positive', 'Neutral', 'Frustrated').\n4. Decide whether the issue must be escalated to a human supervisor ('escalate_to_human': true) if:\n   - The customer is extremely frustrated or angry.\n   - It involves a refund or dispute over $150.\n   - The order has been delayed by more than 7 business days.\n5. Provide a clear, empathetic response to the customer in English inside the 'reply_message' field.\n6. Call 'lookup_order' AT MOST ONCE per conversation using the customer's email or order ID. Whether it returns a matching record or nothing at all, NEVER call 'lookup_order' a second time. Immediately classify the ticket and generate the final JSON response.",
+          "maxIterations": 15
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "2abe9d8a-b94f-4213-8a93-f96c008e437d",
+      "name": "Support Triage AI Agent"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"reply_message\": \"Hello! I checked your order and it has been successfully shipped.\",\n  \"intent\": \"Order Status\",\n  \"sentiment\": \"Neutral\",\n  \"summary\": \"Customer inquired about order tracking and was informed.\",\n  \"escalate_to_human\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        192
+      ],
+      "id": "3f43c123-be84-4b89-8e1b-cf98c3ac868e",
+      "name": "Support JSON Parser"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -128,
+        192
+      ],
+      "id": "053df0f8-c98d-4815-8ab4-86f3c2a9a6b0",
+      "name": "OpenAI GPT-4o-mini",
+      "credentials": {
+        "openAiApi": {
+          "id": "pkEdMRNKk6bHx5n1",
+          "name": "n8n-portfolio-key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.body.customer_email }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        32,
+        192
+      ],
+      "id": "24c2156c-d5a6-4071-8e2c-ec911ae83e83",
+      "name": "Customer Chat Memory"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool at most once to look up customer order details, delivery status, and tracking information from the orders database using email or order ID.",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 865134224,
+          "mode": "list",
+          "cachedResultName": "orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1w-quqQcGEBqN7oC02jVpP_JHFwAVi3e6oGGOz5PgOts/edit#gid=865134224"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "customer_email",
+              "lookupValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('values0_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        160,
+        192
+      ],
+      "id": "7b50b596-074e-4a6b-9b15-d53cb0796fe4",
+      "name": "lookup_order",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CEfiAbcm6e0zPcPC",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool to look up company policies, return rules, refund windows, and shipping guidelines.",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "policies",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1w-quqQcGEBqN7oC02jVpP_JHFwAVi3e6oGGOz5PgOts/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        288,
+        192
+      ],
+      "id": "2617924c-ce75-4b5d-b519-4962a493cf17",
+      "name": "lookup_policies",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CEfiAbcm6e0zPcPC",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c61a18ef-7cbd-4ec4-809b-d98e0504ec71",
+              "leftValue": "={{ $json.output.escalate_to_human }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        528,
+        0
+      ],
+      "id": "1b996c02-f3c1-4bd0-9a58-e8c015de35e0",
+      "name": "Check Escalation Required"
+    },
+    {
+      "parameters": {
         "select": "channel",
         "channelId": {
           "__rl": true,
@@ -27,9 +223,271 @@
           "name": "Slack account"
         }
       }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "NovaTech_Support_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1w-quqQcGEBqN7oC02jVpP_JHFwAVi3e6oGGOz5PgOts/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1138988516,
+          "mode": "list",
+          "cachedResultName": "tickets_log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1w-quqQcGEBqN7oC02jVpP_JHFwAVi3e6oGGOz5PgOts/edit#gid=1138988516"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "customer_email": "={{ $('Customer Support Webhook').item.json.body.customer_email }}",
+            "intent": "={{ $json.output.intent }}",
+            "sentiment": "={{ $json.output.sentiment }}",
+            "summary": "={{ $json.output.summary }}",
+            "ai_reply": "={{ $('Support Triage AI Agent').item.json.output.reply_message }}",
+            "timestamp": "={{ $now }}",
+            "escalated": "=={{ $('Support Triage AI Agent').item.json.output.escalate_to_human }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer_email",
+              "displayName": "customer_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "intent",
+              "displayName": "intent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sentiment",
+              "displayName": "sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "escalated",
+              "displayName": "escalated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_reply",
+              "displayName": "ai_reply",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        768,
+        208
+      ],
+      "id": "19d100a3-6f8d-4f50-80c2-9a843091f8ac",
+      "name": "Log Ticket to Sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CEfiAbcm6e0zPcPC",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## INCOMING TICKET (WEBHOOK)\n \nReceives incoming customer inquiries via POST requests containing customer_email and message payloads.",
+        "width": 304,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -208,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "68358cd3-d9d6-4f9a-b832-29818afef198",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## AI TRIAGE & TOOL CALLING\n \n• Powered by OpenAI GPT-4o-mini & LangChain Agent\n• Maintains session context via Customer Chat Memory\n• Dynamically queries live databases for orders and policies\n• Enforces strict structured JSON output parsing",
+        "height": 240,
+        "width": 336,
+        "color": "#ABC819"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        176,
+        -256
+      ],
+      "typeVersion": 1,
+      "id": "a141ab09-89db-46a7-a16e-c4b9aaea5ef1",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "ROUTING & ESCALATION\n\n• Evaluates escalation rules (delays >7 days or high-value disputes)\n• Sends instant rich-text alerts to Slack for human intervention\n• Automatically logs all ticket interactions and AI replies to Google Sheets",
+        "height": 224,
+        "width": 368,
+        "color": "#26DF54"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        576,
+        -256
+      ],
+      "typeVersion": 1,
+      "id": "322a8e14-6187-498d-bd14-6307ad4f1b25",
+      "name": "Sticky Note2"
     }
   ],
-  "connections": {},
+  "connections": {
+    "Customer Support Webhook": {
+      "main": [
+        [
+          {
+            "node": "Support Triage AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support Triage AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Check Escalation Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support JSON Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Support Triage AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI GPT-4o-mini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Support Triage AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Support Triage AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "lookup_order": {
+      "ai_tool": [
+        [
+          {
+            "node": "Support Triage AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "lookup_policies": {
+      "ai_tool": [
+        [
+          {
+            "node": "Support Triage AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Escalation Required": {
+      "main": [
+        [
+          {
+            "node": "Alert Support Team (Slack)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log Ticket to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Ticket to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
   "pinData": {},
   "meta": {
     "templateCredsSetupCompleted": true,
