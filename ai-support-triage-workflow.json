@@ -1,0 +1,38 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CMWV3TX37",
+          "mode": "list",
+          "cachedResultName": "toda-a-empresa-n8n-portfolio"
+        },
+        "text": "=🚨 *URGENT SUPPORT ESCALATION* 🚨\n\n*Customer:* {{ $('Customer Support Webhook').item.json.body.customer_email }}\n*Intent:* {{ $json.output.intent }}\n*Sentiment:* {{ $json.output.sentiment }}\n*Summary:* {{ $json.output.summary }}\n\n*Suggested Reply:*\n> {{ $('Support Triage AI Agent').item.json.output.reply_message }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        768,
+        -16
+      ],
+      "id": "92f07263-2177-4643-8203-91605592b196",
+      "name": "Alert Support Team (Slack)",
+      "webhookId": "980de2dc-1e6c-4850-a290-e0319942306a",
+      "credentials": {
+        "slackApi": {
+          "id": "oSdjfmjNsoh5kAZH",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {},
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e064b5b2c1a36572af654dc2985ce80a4f09be95aaf48a65ed281adc86379cf3"
+  }
+}
